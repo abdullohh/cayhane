@@ -13,3 +13,5 @@ next-env.d.ts
 reference/
 # local tool state
 .claude/settings.local.json
+# design-check tool cache (local paths)
+.impeccable/
