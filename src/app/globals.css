@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+/* ---------- Tokens (see docs/DESIGN_SYSTEM.md — colours from cayhane.uz :root) ---------- */
+@theme {
+  --color-cream: #f9efe5;
+  --color-cream-2: #faf0e7;
+  --color-sand: #efe7da;
+  --color-navy: #1d3a66;
+  --color-burgundy: #a92239;
+  --color-burgundy-deep: #8c1e2f;
+  --color-brown: #4a3728;
+  --color-espresso: #241712;
+  --color-muted: #7a6050;
+  --color-gold: #7d5606;
+  --color-line: rgb(29 58 102 / 0.15);
+
+  --font-display: var(--font-marcellus), var(--font-forum), Georgia, serif;
+  --font-sans: var(--font-montserrat), -apple-system, "Segoe UI", sans-serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --breakpoint-xs: 400px;
+}
+
+/* ---------- Layout tokens — the single source for spacing, container and grid ----------
+   Spacing scale (4px base). Tailwind's numeric utilities resolve to the same values
+   (p-1 = 4px … p-30 = 120px); only these steps are used: 1 2 3 4 6 8 10 12 16 20 24 30. */
+:root {
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --space-16: 64px; --space-20: 80px; --space-24: 96px; --space-30: 120px;
+
+  --container-max: 1680px;     /* content width; the page never stretches past it */
+  --gutter: var(--space-4);    /* side padding of the container */
+  --grid-cols: 4;              /* mobile 4 · tablet 8 · desktop 12 */
+  --grid-gap: var(--space-4);
+  --section-y: var(--space-20);  /* vertical padding of a section */
+  --block-gap: var(--space-8);   /* section heading → its content */
+
+  --topbar-h: 60px;   /* mobile top bar (scrolls away) — page content starts below it */
+  --sticky-top: 0px;  /* where sticky bars stick: under the fixed desktop header, or at 0 on phones */
+  --header-h: 76px;
+  --dock-h: 72px;
+  color-scheme: light;
+}
+@media (min-width: 390px)  { :root { --gutter: var(--space-6); } }
+@media (min-width: 768px)  { :root { --gutter: var(--space-8); --grid-cols: 8; --grid-gap: var(--space-6); --section-y: var(--space-24); --block-gap: var(--space-10); } }
+@media (min-width: 1024px) { :root { --gutter: var(--space-10); --grid-cols: 12; --section-y: var(--space-30); --block-gap: var(--space-12); --topbar-h: var(--header-h); --sticky-top: var(--header-h); --dock-h: 0px; } }
+@media (min-width: 1280px) { :root { --gutter: var(--space-12); --grid-gap: var(--space-8); } }
+@media (min-width: 1600px) { :root { --gutter: var(--space-20); } }
+
+/* Centered content container — every section's horizontal boundary */
+@utility container-page {
+  width: 100%;
+  max-width: calc(var(--container-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+/* Shared column grid (4 / 8 / 12) with the shared gap; children use col-span-* */
+@utility grid-layout {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  /* grid items default to min-width:auto and would grow to fit wide children (rails, scrollers) */
+  & > * { min-width: 0; }
+}
+@utility section-y { padding-block: var(--section-y); }
+@utility mt-block { margin-top: var(--block-gap); }
+@utility pt-topbar { padding-top: var(--topbar-h); }
+/* Horizontal rails start on the container edge but bleed to the screen edge */
+@utility px-edge { padding-inline: max(var(--gutter), calc((100% - var(--container-max)) / 2)); }
+@utility scroll-px-edge { scroll-padding-inline: max(var(--gutter), calc((100% - var(--container-max)) / 2)); }
+
+html, body { overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--sticky-top) + var(--space-16)); }
+body {
+  background: var(--color-cream);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+::selection { background: var(--color-burgundy); color: var(--color-cream); }
+:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 3px; }
+button, a, [role="button"] { touch-action: manipulation; }
+img { -webkit-user-drag: none; }
+fieldset { min-width: 0; } /* default min-inline-size: min-content lets wide children (date scroller) stretch the form */
+
+@layer components {
+/* ---------- Ambient background (replaces the paper texture) ----------
+   One fixed layer behind all content (<Ambient/> in the site layout): a hairline lattice of the
+   brand arch (iwan) with small gold girih diamonds between rows, drifting diagonally by exactly one
+   tile every 120s so the loop is seamless. Only `transform` animates (compositor-only). Solid
+   sections (espresso, burgundy, navy, panels) simply cover it. Paused while the tab is hidden,
+   static for reduced motion. */
+.ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --tile-w: 240px; --tile-h: 320px; }
+.ambient::before {
+  content: ""; position: absolute; top: 0; left: 0;
+  width: calc(100% + var(--tile-w)); height: calc(100% + var(--tile-h));
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='320' fill='none' stroke='%231d3a66' stroke-width='1'><path d='M30 150V80a50 50 0 0 1 100 0v70M150 310V240a50 50 0 0 1 100 0v70M-90 310V240a50 50 0 0 1 100 0v70M150-10v-70a50 50 0 0 1 100 0v70M-90-10v-70a50 50 0 0 1 100 0v70'/><path d='M80 30v-12M200 190v-12M80 230l6 6-6 6-6-6zM200 70l6 6-6 6-6-6zM0 70l6 6-6 6-6-6z' stroke='%237d5606'/></svg>") 0 0 / var(--tile-w) var(--tile-h) repeat;
+  opacity: 0.07;
+  animation: ambient-drift 120s linear infinite;
+  will-change: transform;
+}
+@media (max-width: 767px) { .ambient { --tile-w: 180px; --tile-h: 240px; } .ambient::before { opacity: 0.06; } }
+.ambient[data-paused]::before { animation-play-state: paused; }
+@keyframes ambient-drift { to { transform: translate3d(calc(-1 * var(--tile-w)), calc(-1 * var(--tile-h)), 0); } }
+
+/* ---------- Typography ---------- */
+/* Multi-line display text needs ~1.0: Cyrillic Д/Ц/Щ descenders and Й/Ё marks overrun tighter boxes.
+   Single-line giant words (hero name, ritual verbs, numbers) set their own tight leading. */
+.display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1; }
+.kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+.price { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.price small { font-size: 0.72em; font-weight: 500; margin-left: 0.25em; opacity: 0.75; }
+.outline-text { color: transparent; -webkit-text-stroke: 1px currentColor; }
+.outline-text { -webkit-text-stroke-color: var(--stroke, var(--color-navy)); }
+
+/* ---------- The arch (signature shape) ---------- */
+.arch { border-radius: 999px 999px 0 0; overflow: hidden; }
+.arch-sm { border-radius: 200px 200px 0 0; overflow: hidden; }
+.dish-img { object-fit: cover; object-position: 50% 50%; transition: transform 0.9s var(--ease-out); }
+@media (hover: hover) { .group:hover .dish-img { transform: scale(1.03); } }
+
+/* ---------- Buttons ---------- */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem;
+  min-height: 52px; padding: 0.75rem 1.5rem; overflow: hidden; isolation: isolate; text-align: center;
+  /* labels may wrap (long uz/en strings on 360px) instead of being clipped */
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; line-height: 1.35; text-transform: uppercase;
+  transition: transform 0.14s var(--ease-out), color 0.35s var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn::after { /* fill that rises from below on hover */
+  content: ""; position: absolute; inset: 0; z-index: -1; transform: translateY(101%);
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0; transition: transform 0.5s var(--ease-out), border-radius 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover::after { transform: translateY(0); border-radius: 0; }
+}
+.btn-primary { background: var(--color-burgundy); color: var(--color-cream); }
+.btn-primary::after { background: var(--color-burgundy-deep); }
+/* Ghost: the hover fill and the hover text colour are explicit pairs (default navy fill + cream text).
+   The fill must not be currentColor and the text must beat text-* utilities, or both end up the same colour. */
+.btn-ghost { box-shadow: inset 0 0 0 1px currentColor; }
+.btn-ghost::after { background: var(--ghost-fill, var(--color-navy)); }
+@media (hover: hover) { .btn-ghost:hover { color: var(--ghost-text, var(--color-cream)) !important; } }
+.btn-ghost:focus-visible { color: var(--ghost-text, var(--color-cream)) !important; }
+.btn-ghost:focus-visible::after { transform: translateY(0); border-radius: 0; }
+.btn-light { background: var(--color-cream); color: var(--color-burgundy); }
+.btn-light::after { background: var(--color-navy); }
+@media (hover: hover) { .btn-light:hover { color: var(--color-cream); } }
+.btn .arrow { transition: transform 0.4s var(--ease-out); }
+@media (hover: hover) { .btn:hover .arrow { transform: translateX(4px); } }
+.btn[disabled] { opacity: 0.55; pointer-events: none; }
+
+/* Text link with growing underline */
+.link-line { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.45s var(--ease-out); }
+@media (hover: hover) { .link-line:hover { background-size: 100% 1px; } }
+
+/* ---------- Ledger (printed-menu row) ---------- */
+.leader { flex: 1; min-width: 1.5rem; height: 1px; margin: 0 0.6rem; transform: translateY(-0.3em);
+  background-image: radial-gradient(circle, currentColor 0.8px, transparent 1px); background-size: 6px 2px; background-repeat: repeat-x; opacity: 0.45; }
+
+/* ---------- Scroll reveals (toggled by <Reveal>) ---------- */
+[data-reveal] { transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out), clip-path 1.1s var(--ease-inout); transition-delay: var(--delay, 0ms); }
+[data-reveal="rise"]:not(.is-in) { opacity: 0; transform: translateY(28px); }
+[data-reveal="fade"]:not(.is-in) { opacity: 0; }
+[data-reveal="arch"] { clip-path: inset(0 0 0 0 round 999px 999px 0 0); }
+[data-reveal="arch"]:not(.is-in) { clip-path: inset(100% 0 0 0 round 999px 999px 0 0); }
+/* reveal mask: room above for Й/Ё marks and below for descenders, without changing the line pitch */
+.words > span { display: inline-block; overflow: hidden; vertical-align: top; line-height: inherit; padding: 0.14em 0 0.12em; margin: -0.14em 0 -0.12em; }
+.words > span > span { display: inline-block; transition: transform 1s var(--ease-out); transition-delay: calc(var(--i) * 70ms + var(--delay, 0ms)); }
+.words:not(.is-in) > span > span { transform: translateY(105%); }
+
+/* ---------- Marquee ---------- */
+.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Page enter (template.tsx remounts per navigation) */
+.page-enter { animation: pageIn 0.6s var(--ease-out) backwards; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(14px); } }
+
+/* Skeleton shimmer */
+.skeleton { background: linear-gradient(100deg, var(--color-sand) 30%, #f6ece1 50%, var(--color-sand) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -150% 0; } }
+
+/* Hide scrollbars on horizontal rails */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Form fields: underline style */
+.field { display: grid; gap: 0.35rem; }
+.field label, .field .label { font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); }
+.input {
+  width: 100%; min-height: 52px; padding: 0.75rem 0; background: transparent; color: var(--color-navy);
+  font-size: 17px; border: 0; border-bottom: 1px solid var(--color-line); border-radius: 0; outline: none;
+  background-image: linear-gradient(var(--color-burgundy), var(--color-burgundy)); background-size: 0 2px; background-position: 0 100%; background-repeat: no-repeat;
+  transition: background-size 0.5s var(--ease-out);
+}
+.input:focus { background-size: 100% 2px; }
+.input::placeholder { color: var(--color-muted); } /* 5.1:1 — placeholders carry hints like the 10-character minimum */
+.input[aria-invalid="true"] { border-bottom-color: var(--color-burgundy); animation: shake 0.35s var(--ease-out); }
+textarea.input { min-height: 96px; resize: vertical; }
+select.input { appearance: none; background-image: linear-gradient(var(--color-burgundy), var(--color-burgundy)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d3a66' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size: 0 2px, 12px 8px; background-position: 0 100%, right 4px center; background-repeat: no-repeat; padding-right: 24px; }
+select.input:focus { background-size: 100% 2px, 12px 8px; }
+.error { color: var(--color-burgundy); font-size: 13px; }
+@keyframes shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+/* Check box */
+.check { appearance: none; flex: none; width: 22px; height: 22px; border: 1px solid var(--color-navy); display: grid; place-content: center; transition: background 0.2s; }
+.check::after { content: ""; width: 11px; height: 6px; border: 2px solid var(--color-cream); border-top: 0; border-right: 0; transform: rotate(-45deg) scale(0); transition: transform 0.25s var(--ease-out); margin-top: -3px; }
+.check:checked { background: var(--color-burgundy); border-color: var(--color-burgundy); }
+.check:checked::after { transform: rotate(-45deg) scale(1); }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  [data-reveal]:not(.is-in), .words:not(.is-in) > span > span { opacity: 1; transform: none; clip-path: none; }
+  .marquee { animation: none; }
+  .ambient::before { animation: none; }
+}

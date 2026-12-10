@@ -1,0 +1,196 @@
+// Cayhane — independent data model. PostgreSQL in every environment
+// (locally via PGlite: `npm run db:local`).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum FeedbackTopic {
+  ORDER
+  BOOKING
+  COMPLAINT
+  OTHER
+}
+
+enum FeedbackStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+}
+
+model Language {
+  code      String  @id // ru | uz | en
+  name      String
+  isDefault Boolean @default(false)
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model Branch {
+  id           Int               @id @default(autoincrement())
+  slug         String            @unique
+  nameRu       String
+  nameUz       String
+  nameEn       String
+  addressRu    String
+  addressUz    String
+  addressEn    String
+  phone        String
+  lat          Float
+  lng          Float
+  isActive     Boolean           @default(true)
+  sortOrder    Int               @default(0)
+  externalId   String?           @unique // Poster "spot_id" on the original site
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  openingHours OpeningHours[]
+  tables       RestaurantTable[]
+  reservations Reservation[]
+  feedback     Feedback[]
+}
+
+model OpeningHours {
+  id        Int     @id @default(autoincrement())
+  branchId  Int
+  dayOfWeek Int // 0 = Monday … 6 = Sunday
+  opensAt   String // "11:00"
+  closesAt  String // "02:00" — earlier than opensAt means past midnight
+  isClosed  Boolean @default(false)
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, dayOfWeek])
+}
+
+model Category {
+  id         Int       @id @default(autoincrement())
+  slug       String    @unique
+  nameRu     String
+  nameUz     String
+  nameEn     String
+  image      String?
+  sortOrder  Int       @default(0)
+  isVisible  Boolean   @default(true)
+  externalId String?   @unique
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  products   Product[]
+
+  @@index([sortOrder])
+}
+
+model Product {
+  id            Int      @id @default(autoincrement())
+  categoryId    Int
+  nameRu        String
+  nameUz        String
+  nameEn        String
+  descriptionRu String?
+  descriptionUz String?
+  descriptionEn String?
+  price         Int // UZS, whole sum
+  image         String?
+  isAvailable   Boolean  @default(true)
+  isFeatured    Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  // true when some content (EN/UZ translation, description) was written for this
+  // rebuild and not copied from the original public site — review before launch.
+  unverified    Boolean  @default(false)
+  externalId    String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([categoryId, sortOrder])
+  @@index([isFeatured])
+}
+
+model RestaurantTable {
+  id           Int           @id @default(autoincrement())
+  branchId     Int
+  label        String
+  zone         String? // e.g. "river", "stairs"
+  seats        Int           @default(4)
+  posX         Float         @default(0) // floor-plan position, % of width
+  posY         Float         @default(0) // % of height
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  @@unique([branchId, label])
+}
+
+model Reservation {
+  id        Int               @id @default(autoincrement())
+  code      String            @unique
+  branchId  Int
+  tableId   Int?
+  date      String // YYYY-MM-DD, restaurant local date
+  time      String // HH:mm, restaurant local time
+  guests    Int
+  name      String
+  phone     String
+  email     String?
+  comment   String?
+  consent   Boolean
+  locale    String            @default("ru")
+  status    ReservationStatus @default(PENDING)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  branch    Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  table     RestaurantTable?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
+
+  @@index([branchId, date])
+  @@index([status])
+  @@index([tableId, date])
+}
+
+model Feedback {
+  id        Int            @id @default(autoincrement())
+  branchId  Int?
+  topic     FeedbackTopic
+  name      String
+  phone     String?
+  email     String
+  message   String
+  consent   Boolean
+  locale    String         @default("ru")
+  status    FeedbackStatus @default(NEW)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  branch    Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         UserRole @default(ADMIN)
+  createdAt    DateTime @default(now())
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

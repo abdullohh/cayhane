@@ -1,0 +1,15 @@
+node_modules
+.next
+.data
+.env
+src/generated
+.playwright-mcp
+test-results
+playwright-report
+*.tsbuildinfo
+next-env.d.ts
+
+# research material: original site's API dump (includes cost/profit data) and third-party reel frames
+reference/
+# local tool state
+.claude/settings.local.json
