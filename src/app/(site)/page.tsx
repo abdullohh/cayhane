@@ -100,7 +100,7 @@ export default async function HomePage() {
           {t.home.rituals.map((r, i) => {
             const dish = home.ritual[i];
             return (
-              <li key={r.word} className="col-span-4 flex flex-col">
+              <li key={r.word} className="col-span-4 flex flex-col" style={{ "--stagger": `${i * 180}ms` } as React.CSSProperties}>
                 <p className="kicker text-burgundy">0{i + 1}</p>
                 <h3
                   className="display mt-4 text-[length:var(--t)] leading-[1.02] lg:text-[length:var(--t-lg)]"
@@ -132,7 +132,7 @@ export default async function HomePage() {
           <SectionHeading id="signature" kicker={t.home.signatureKicker} kickerClass="text-cream/60" title={<Words text={t.home.signatureTitle} />} fitText={t.home.signatureTitle} className="max-w-4xl" />
           <Grid className="gap-y-16 pt-12 lg:pt-16">
             {home.signature.map((d, i) => (
-              <article key={d.id} className="col-span-4">
+              <article key={d.id} className="col-span-4" style={{ "--stagger": `${i * 180}ms` } as React.CSSProperties}>
                 <div className="relative">
                   <span className="display outline-text pointer-events-none absolute -top-12 left-0 z-10 text-[96px] leading-none [--stroke:var(--color-cream)] lg:-top-16 lg:text-[120px]" aria-hidden>
                     0{i + 1}
@@ -144,7 +144,7 @@ export default async function HomePage() {
                 <Reveal className="mt-6">
                   <h3 className="display text-[28px] leading-[1.05] lg:text-[32px]">{d.name}</h3>
                   <div className="mt-5 flex items-center justify-between gap-4 border-t border-cream/15 pt-4">
-                    <p className="display price text-[32px]">{formatPrice(d.price)}<small className="font-sans text-sm normal-case">{t.currency}</small></p>
+                    <p className="display price text-[32px] text-burgundy">{formatPrice(d.price)}<small className="font-sans text-sm normal-case">{t.currency}</small></p>
                     <Link href={`/menu?dish=${d.id}`} className="kicker link-line py-3">{t.home.seeInMenu} →</Link>
                   </div>
                 </Reveal>

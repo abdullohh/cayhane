@@ -47,7 +47,7 @@ export function Header({ locale, branches, branchSlug }: ChromeProps) {
       {/* Desktop bar: fixed, transparent over the hero, solid cream with a hairline after */}
       <header
         className={`fixed inset-x-0 top-0 z-40 hidden h-[var(--header-h)] lg:block transition-[background-color,color,box-shadow] duration-500 ${
-          light ? "text-cream" : "bg-cream text-navy shadow-[0_1px_0_var(--color-line)]"
+          light ? "text-cream" : "bg-cream/80 backdrop-blur-sm text-navy shadow-[0_1px_0_var(--color-line)]"
         }`}
       >
         <div className="container-page grid h-full grid-cols-[auto_1fr_auto] items-center gap-6 xl:grid-cols-[1fr_auto_1fr]">

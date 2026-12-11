@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { motion, useMotionTemplate, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useMotionTemplate, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { OpenDot } from "@/components/site/Header";
 
@@ -29,7 +29,12 @@ export function Hero({ title, kicker, line, tagline, scroll, branch }: Props) {
     return () => mq.removeEventListener("change", set);
   }, [reduce]);
 
-  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  // Mobile browsers deliver scroll events coalesced in bursts during a momentum fling, so the raw
+  // progress value steps in large jumps and the scrubbed arch/wordmark appear to snap each gesture.
+  // A spring interpolates between those steps, turning the scrub buttery-smooth; it settles fast
+  // enough (restDelta) that the arch still feels tied to the finger rather than lagging behind.
+  const p = useSpring(scrollYProgress, { stiffness: 190, damping: 38, restDelta: 0.0004 });
   // Arch geometry: [top, side, bottom] insets in % at rest
   const [t0, s0, b0] = desktop ? [16, 37, 0] : [27, 8, 17];
   // At rest only the name is on screen. Scrolling: the arch rises from below (0 → 0.3),
@@ -46,8 +51,8 @@ export function Hero({ title, kicker, line, tagline, scroll, branch }: Props) {
   const tagY = useTransform(p, [0.62, 0.82], [40, 0]);
 
   return (
-    <section ref={ref} className={`relative bg-espresso text-cream ${reduce ? "h-svh" : "h-[240svh]"}`} aria-label={title}>
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+    <section ref={ref} className={`relative bg-espresso text-cream ${reduce ? "h-[var(--vh100)]" : "h-[calc(var(--vh100)*2.4)]"}`} aria-label={title}>
+      <div className="sticky top-0 h-[var(--vh100)] overflow-hidden">
         {/* The name — fully visible at rest; the arch rises over it on scroll */}
         <motion.p
           aria-hidden
@@ -57,8 +62,10 @@ export function Hero({ title, kicker, line, tagline, scroll, branch }: Props) {
           {title}
         </motion.p>
 
-        <motion.div className="absolute inset-0 overflow-hidden" style={reduce ? undefined : { clipPath }}>
-          <motion.div className="absolute inset-0" style={reduce ? undefined : { scale: videoScale }}>
+        <motion.div className="absolute inset-0 overflow-hidden" style={reduce ? undefined : { clipPath, willChange: "clip-path" }}>
+          {/* Scaling a playing video each frame re-rasterises it; on phones that compounds with the
+              clip-path scrub and stutters, so only the desktop keeps the subtle zoom. */}
+          <motion.div className="absolute inset-0" style={reduce || !desktop ? undefined : { scale: videoScale }}>
             <Image src="/brand/hero-poster.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
             {playVideo && (
               <video className="absolute inset-0 h-full w-full object-cover" autoPlay muted loop playsInline preload="auto" poster="/brand/hero-poster.jpg" aria-hidden>

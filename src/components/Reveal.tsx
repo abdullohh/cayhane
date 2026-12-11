@@ -32,28 +32,31 @@ export function Words({ text, as: Tag = "span", className = "", delay = 0 }: { t
   );
 }
 
-// One shared rAF scroll check instead of IntersectionObserver: IO never fires for elements a fast
-// jump (anchor link, fling) skips over, which would leave content above the viewport hidden.
-const pending = new Set<HTMLElement>();
-let ticking = false;
-function check() {
-  ticking = false;
-  const limit = window.innerHeight * 0.9;
-  for (const el of pending) {
-    if (el.getBoundingClientRect().top < limit) {
-      el.classList.add("is-in");
-      pending.delete(el);
-    }
-  }
-  if (!pending.size) window.removeEventListener("scroll", onScroll);
-}
-function onScroll() {
-  if (!ticking) { ticking = true; requestAnimationFrame(check); }
+// One shared IntersectionObserver. A scroll+rAF loop is throttled hard during iOS momentum
+// scrolling, which left reveals stuck half-shown ("frozen") until the fling settled; the observer
+// is driven by the compositor and keeps firing throughout. rootMargin lifts the trigger line to
+// ~90% of the viewport; an element a fast jump (anchor link, fling) skipped past is already above
+// the viewport, so its first callback reports top < 0 and we reveal it at once.
+let io: IntersectionObserver | null = null;
+function ensure() {
+  if (io || typeof IntersectionObserver === "undefined") return io;
+  io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting || e.boundingClientRect.top < 0) {
+          e.target.classList.add("is-in");
+          io!.unobserve(e.target);
+        }
+      }
+    },
+    { rootMargin: "0px 0px -10% 0px" },
+  );
+  return io;
 }
 function observe(el: HTMLElement | null) {
   if (!el) return;
-  if (!pending.size) window.addEventListener("scroll", onScroll, { passive: true });
-  pending.add(el);
-  onScroll();
-  return () => { pending.delete(el); };
+  const obs = ensure();
+  if (!obs) { el.classList.add("is-in"); return; } // no observer support: just show it
+  obs.observe(el);
+  return () => obs.unobserve(el);
 }

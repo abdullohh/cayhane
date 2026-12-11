@@ -72,7 +72,7 @@ export function MenuBrowser({ categories, locale, telegram }: { categories: Menu
   return (
     <>
       {/* Phones & tablets: sticky chip bar (sticks at the very top — the top bar scrolls away) */}
-      <div className="sticky top-[var(--sticky-top)] z-30 border-b border-line bg-cream lg:hidden">
+      <div className="sticky top-[var(--sticky-top)] z-30 border-b border-line bg-cream/80 backdrop-blur-sm lg:hidden">
         <div ref={chipBar} className="no-scrollbar flex overflow-x-auto px-[calc(var(--gutter)-var(--space-3))]" role="tablist" aria-label={t.menu.category}>
           {chips.map((c) => (
             <button
@@ -94,10 +94,11 @@ export function MenuBrowser({ categories, locale, telegram }: { categories: Menu
         <Grid>
           {/* Desktop: sticky chapter index — 3 of 12 columns */}
           <aside className="hidden lg:col-span-3 lg:block">
-            <div className="sticky top-[calc(var(--sticky-top)+var(--space-10))] mb-10 mt-8 border border-line bg-cream px-6 pb-4 pt-6">
+            <div className="sticky top-[calc(var(--sticky-top)+var(--space-10))] mb-10 mt-8 flex flex-col border border-line bg-cream px-6 pb-6 pt-6 lg:min-h-[calc(100svh-var(--header-h)-var(--space-16))]">
               <SearchField value={query} onChange={setQuery} placeholder={t.menu.search} />
-              <nav className="mt-8" aria-label={t.menu.category}>
-                <ol>
+              {/* the index stretches to fill the panel so a short list doesn't leave the tall column empty below */}
+              <nav className="mt-8 flex flex-1 flex-col" aria-label={t.menu.category}>
+                <ol className="flex flex-1 flex-col justify-between">
                   {chips.map((c, i) => {
                     const count = c.slug === "all" ? flat.length : categories.find((x) => x.slug === c.slug)?.dishes.length;
                     const on = active === c.slug && !q;
@@ -189,9 +190,14 @@ function Chapter({ cat, index, total, onOpen, locale }: { cat: MenuCategory; ind
             <FeatureCard dish={feature} locale={locale} onOpen={onOpen} priority={index === 0} />
           </Reveal>
           {rest.length > 0 && (
-            <ul className="col-span-4 mt-[var(--block-gap)] [&>li:last-child>button]:border-b-0 md:col-span-5 md:col-start-4 md:row-start-2 md:mt-0 lg:col-span-5 lg:col-start-5">
-              {rest.map((d) => <li key={d.id}><RowCard dish={d} onOpen={onOpen} locale={locale} /></li>)}
-            </ul>
+            // On desktop the feature card sets the row height; this list is pinned to that same box
+            // (absolute, so it never stretches the row) and scrolls inside it when the dishes overrun.
+            // Every chapter card ends up the same height, with no dead space beside a short list.
+            <div className="col-span-4 mt-[var(--block-gap)] md:col-span-5 md:col-start-4 md:row-start-2 md:mt-0 lg:col-span-5 lg:col-start-5 lg:relative lg:overflow-hidden">
+              <ul className="[&>li:last-child>button]:border-b-0 lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin] lg:[scrollbar-color:var(--color-line)_transparent]">
+                {rest.map((d) => <li key={d.id}><RowCard dish={d} onOpen={onOpen} locale={locale} /></li>)}
+              </ul>
+            </div>
           )}
         </>
       )}

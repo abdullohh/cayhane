@@ -26,7 +26,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   return (
     <html lang={locale} className={`${marcellus.variable} ${forum.variable} ${montserrat.variable}`}>
-      <body>{children}</body>
+      <body>
+        {/* Freeze --vh100 to a px height, re-measured only when the width changes (orientation).
+            In-app browsers (Telegram) collapse their header on scroll, which resizes the viewport
+            height; left dynamic, svh-sized sections would resize mid-scroll and the page would jump. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){var d=document.documentElement,w=-1;function s(){var c=window.innerWidth;if(c===w)return;w=c;d.style.setProperty('--vh100',window.innerHeight+'px');}s();addEventListener('resize',s,{passive:true});addEventListener('orientationchange',function(){w=-1;s();});})();",
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

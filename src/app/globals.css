@@ -41,6 +41,10 @@
   --sticky-top: 0px;  /* where sticky bars stick: under the fixed desktop header, or at 0 on phones */
   --header-h: 76px;
   --dock-h: 72px;
+  /* Full viewport height. Falls back to svh; a boot script (layout.tsx) freezes it to a fixed px
+     value so in-app browsers (Telegram) that resize the viewport mid-scroll — their header
+     collapsing — can't jiggle viewport-sized sections and jump the page. */
+  --vh100: 100svh;
   color-scheme: light;
 }
 @media (min-width: 390px)  { :root { --gutter: var(--space-6); } }
@@ -72,7 +76,11 @@
 @utility scroll-px-edge { scroll-padding-inline: max(var(--gutter), calc((100% - var(--container-max)) / 2)); }
 
 html, body { overflow-x: clip; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--sticky-top) + var(--space-16)); }
+/* <html> is the real scroll container (document.scrollingElement), so overscroll containment must
+   live here, not only on <body>. Without it, in-app webviews (Telegram, etc.) let their own
+   pull-to-refresh / overscroll gesture fire first, which yanks the page the opposite way for a
+   frame before the scroll takes over — the "jump then scroll" seen only inside those browsers. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--sticky-top) + var(--space-16)); overscroll-behavior-y: none; }
 body {
   background: var(--color-cream);
   color: var(--color-navy);
@@ -105,7 +113,9 @@ fieldset { min-width: 0; } /* default min-inline-size: min-content lets wide chi
   animation: ambient-drift 120s linear infinite;
   will-change: transform;
 }
-@media (max-width: 767px) { .ambient { --tile-w: 180px; --tile-h: 240px; } .ambient::before { opacity: 0.06; } }
+/* On phones the lattice is barely visible (0.06) yet a full-viewport layer repainting every frame
+   steals the GPU from scrolling, so hold it still — the static pattern reads the same. */
+@media (max-width: 767px) { .ambient { --tile-w: 180px; --tile-h: 240px; } .ambient::before { opacity: 0.06; animation: none; will-change: auto; } }
 .ambient[data-paused]::before { animation-play-state: paused; }
 @keyframes ambient-drift { to { transform: translate3d(calc(-1 * var(--tile-w)), calc(-1 * var(--tile-h)), 0); } }
 
@@ -175,6 +185,13 @@ fieldset { min-width: 0; } /* default min-inline-size: min-content lets wide chi
 .words > span { display: inline-block; overflow: hidden; vertical-align: top; line-height: inherit; padding: 0.14em 0 0.12em; margin: -0.14em 0 -0.12em; }
 .words > span > span { display: inline-block; transition: transform 1s var(--ease-out); transition-delay: calc(var(--i) * 70ms + var(--delay, 0ms)); }
 .words:not(.is-in) > span > span { transform: translateY(105%); }
+/* Desktop stagger: siblings that enter the viewport together (e.g. the ritual cards, side by side)
+   animate 1-2-3 instead of all at once. --stagger is set per item; it defaults to 0 everywhere else,
+   and only takes effect here, so phones (where the cards stack and reveal on scroll) are untouched. */
+@media (min-width: 1024px) {
+  [data-reveal] { transition-delay: calc(var(--delay, 0ms) + var(--stagger, 0ms)); }
+  .words > span > span { transition-delay: calc(var(--i) * 70ms + var(--delay, 0ms) + var(--stagger, 0ms)); }
+}
 
 /* ---------- Marquee ---------- */
 .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
